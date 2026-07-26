@@ -83,12 +83,13 @@ const markAsPaid = async () => {
 
       {/* Header */}
       <div className="bg-white border-b border-gray-200 px-4 py-4 flex items-center gap-3">
-        <button
-          onClick={() => router.push('/dashboard')}
-          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition"
-        >
-          ←
-        </button>
+       <button
+        onClick={() => router.push('/dashboard')}
+        className="flex items-center gap-2 bg-[#f2f4f7] hover:bg-[#e8ecf1] px-3 py-2 rounded-lg transition"
+      >
+        <span className="text-[#1e293b] font-bold text-lg">←</span>
+        <span className="text-[#1e293b] font-semibold text-sm">Back</span>
+      </button>
         <h1 className="text-lg font-extrabold text-gray-900">Invoice</h1>
         <span className={`ml-auto text-xs px-3 py-1 rounded-full font-medium ${
           invoice.status === 'paid'

@@ -161,12 +161,15 @@ export default function Dashboard() {
         {/* Top Bar */}
         <div className="sticky top-0 z-10 bg-[#f2f4f7] border-b border-[#e8ecf1] px-5 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="md:hidden p-2 rounded-lg hover:bg-white transition"
-            >
-              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+           <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="md:hidden flex items-center justify-center w-10 h-10 bg-[#1c2333] rounded-lg transition"
+          >
+            {sidebarOpen
+              ? <X size={20} color="white" />
+              : <Menu size={20} color="white" />
+            }
+           </button>
             <h1 className="text-[#1e293b] font-black text-xl">Dashboard</h1>
           </div>
           <div className="flex items-center gap-2">
@@ -292,7 +295,7 @@ export default function Dashboard() {
                 <div className="divide-y divide-[#e8ecf1]">
                   {filteredInvoices.map((invoice) => (
                     <Link href={`/invoice/${invoice.id}`} key={invoice.id}>
-                      <div className="grid grid-cols-2 md:grid-cols-5 px-5 py-4 hover:bg-[#f8fafc] transition cursor-pointer items-center gap-2">
+                      <div className="grid grid-cols-2 md:grid-cols-5 px-5 py-4 hover:bg-[#f8fafc] transition cursor-pointer items-center gap-2 border-b-2 border-[#e8ecf1] last:border-b-0">
 
                         {/* Invoice # */}
                         <span className="text-[#3b6cb4] text-sm font-bold">
