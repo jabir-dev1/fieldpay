@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../lib/supabase'
 import Link from 'next/link'
+import { useAuth } from '@clerk/nextjs'
+import { createAuthClient } from '../lib/supabase'
 import {
   LayoutDashboard,
   Menu,
@@ -14,6 +16,7 @@ import {
 
 export default function Dashboard() {
   const { user, isLoaded } = useUser()
+  const {getToken} = useAuth()
   const router = useRouter()
   const [invoices, setInvoices] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -25,28 +28,37 @@ export default function Dashboard() {
     if (isLoaded && user) fetchInvoices()
   }, [isLoaded, user])
 
-  const fetchInvoices = async () => {
-    const { data } = await supabase
-      .from('invoices')
-      .select('*')
-      .eq('user_id', user?.id)
-      .order('created_at', { ascending: false })
+ const fetchInvoices = async () => {
+  const token = await getToken({ template: 'supabase' })
+  const authClient = createAuthClient(token)
+  
+  const { data } = await authClient
+    .from('invoices')
+    .select('*')
+    .eq('user_id', user?.id)
+    .order('created_at', { ascending: false })
 
-    setInvoices(data || [])
-    setLoading(false)
-  }
+  setInvoices(data || [])
+  setLoading(false)
+}
 
-  const markAsPaid = async (id: number, e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    await supabase
-      .from('invoices')
-      .update({ status: 'paid' })
-      .eq('id', id)
-    setInvoices(invoices.map(inv =>
-      inv.id === id ? { ...inv, status: 'paid' } : inv
-    ))
-  }
+ const markAsPaid = async (id: number, e: React.MouseEvent) => {
+  e.preventDefault()
+  e.stopPropagation()
+  
+  const token = await getToken({ template: 'supabase' })
+  const authClient = createAuthClient(token)
+  
+  await authClient
+    .from('invoices')
+    .update({ status: 'paid' })
+    .eq('id', id)
+    .eq('user_id', user?.id) // Security: ensure user owns this invoice
+  
+  setInvoices(invoices.map(inv =>
+    inv.id === id ? { ...inv, status: 'paid' } : inv
+  ))
+}
 
   if (!isLoaded || !user) return (
     <main className="min-h-screen bg-[#f2f4f7] flex items-center justify-center">

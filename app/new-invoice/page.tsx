@@ -4,9 +4,12 @@ import { useState } from 'react'
 import { useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/app/lib/supabase'
+import { useAuth } from '@clerk/nextjs'
+import { createAuthClient } from '@/app/lib/supabase'
 
 export default function NewInvoice() {
   const { user } = useUser()
+  const {getToken} = useAuth()
   const router = useRouter()
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -29,44 +32,81 @@ export default function NewInvoice() {
     return `INV-${year}${month}-${random}`
   }
 
-  const handleSubmit = async () => {
-    if (!customerName || !jobDescription || !amount) {
-      setError('Please fill in all required fields')
-      return
-    }
-
-    if (isNaN(Number(amount)) || Number(amount) <= 0) {
-      setError('Please enter a valid amount')
-      return
-    }
-
-    setLoading(true)
-    setError('')
-
-    const { data, error: insertError } = await supabase
-      .from('invoices')
-      .insert([{
-        user_id: user?.id,
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        job_description: jobDescription,
-        amount: subtotal,
-        tax_rate: Number(taxAmount2),
-        payment_link: paymentLink,
-        status: 'pending',
-        invoice_number: generateInvoiceNumber()
-      }])
-      .select()
-      .single()
-
-    if (insertError) {
-      setError('Something went wrong. Please try again.')
-      setLoading(false)
-      return
-    }
-
-    router.push(`/invoice/${data.id}`)
+ const handleSubmit = async () => {
+  if (!customerName || !jobDescription || !amount) {
+    setError('Please fill in all required fields')
+    return
   }
+
+  if (isNaN(Number(amount)) || Number(amount) <= 0) {
+    setError('Please enter a valid amount')
+    return
+  }
+  // Payment URL validation
+if (paymentLink) {
+  const allowedDomains = [
+    'paypal.me',
+    'paypal.com',
+    'venmo.com',
+    'cash.app',
+    'zelle.com',
+    'stripe.com',
+    'square.com',
+    'cashapp.com'
+  ]
+
+  try {
+    const url = new URL(paymentLink)
+    
+    if (url.protocol !== 'https:') {
+      setError('Payment link must start with https://')
+      return
+    }
+
+    const isAllowed = allowedDomains.some(domain =>
+      url.hostname === domain || url.hostname.endsWith('.' + domain)
+    )
+
+    if (!isAllowed) {
+      setError('Payment link must be from PayPal, Venmo, CashApp, Zelle, Stripe or Square')
+      return
+    }
+  } catch {
+    setError('Please enter a valid payment URL')
+    return
+  }
+}
+
+  setLoading(true)
+  setError('')
+
+  const token = await getToken({ template: 'supabase' })
+  const authClient = createAuthClient(token)
+
+  const { data, error: insertError } = await authClient
+    .from('invoices')
+    .insert([{
+      user_id: user?.id,
+      customer_name: customerName,
+      customer_phone: customerPhone,
+      job_description: jobDescription,
+      amount: subtotal,
+      tax_rate: Number(taxAmount2),
+      payment_link: paymentLink,
+      status: 'pending',
+      invoice_number: generateInvoiceNumber()
+    }])
+    .select()
+    .single()
+
+  if (insertError) {
+    setError('Something went wrong. Please try again.')
+    setLoading(false)
+    return
+  }
+
+  router.push(`/invoice/${data.id}`)
+}
 
   return (
     <main className="min-h-screen bg-gray-50 pb-24">

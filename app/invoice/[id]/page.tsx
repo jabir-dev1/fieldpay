@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { supabase } from '@/app/lib/supabase'
 import ScanToPay from '@/app/components/ScanToPay'
+import { useAuth, useUser } from '@clerk/nextjs'
+import { createAuthClient } from '@/app/lib/supabase'
 
 export default function InvoicePage() {
   const params = useParams()
@@ -11,32 +13,43 @@ export default function InvoicePage() {
   const [invoice, setInvoice] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [marking, setMarking] = useState(false)
+  const { getToken } = useAuth()
+  const { user } = useUser()
 
   useEffect(() => {
     fetchInvoice()
   }, [])
 
-  const fetchInvoice = async () => {
-    const { data } = await supabase
-      .from('invoices')
-      .select('*')
-      .eq('id', params.id)
-      .single()
+    const fetchInvoice = async () => {
+  const token = await getToken({ template: 'supabase' })
+  const authClient = createAuthClient(token)
 
-    setInvoice(data)
-    setLoading(false)
-  }
+  const { data } = await authClient
+    .from('invoices')
+    .select('*')
+    .eq('id', params.id)
+    .eq('user_id', user?.id) // Security: only fetch if user owns it
+    .single()
 
-  const markAsPaid = async () => {
-    setMarking(true)
-    await supabase
-      .from('invoices')
-      .update({ status: 'paid' })
-      .eq('id', params.id)
+  setInvoice(data)
+  setLoading(false)
+}
 
-    setInvoice({ ...invoice, status: 'paid' })
-    setMarking(false)
-  }
+const markAsPaid = async () => {
+  setMarking(true)
+
+  const token = await getToken({ template: 'supabase' })
+  const authClient = createAuthClient(token)
+
+  await authClient
+    .from('invoices')
+    .update({ status: 'paid' })
+    .eq('id', params.id)
+    .eq('user_id', user?.id) // Security: ensure user owns this invoice
+
+  setInvoice({ ...invoice, status: 'paid' })
+  setMarking(false)
+}
 
   if (loading) return (
     <main className="min-h-screen bg-gray-50 flex items-center justify-center">
