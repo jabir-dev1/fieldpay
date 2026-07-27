@@ -292,10 +292,17 @@ export default function Dashboard() {
                 </div>
 
                 {/* Rows */}
-                <div className="divide-y divide-[#e8ecf1]">
-                  {filteredInvoices.map((invoice) => (
-                    <Link href={`/invoice/${invoice.id}`} key={invoice.id}>
-                      <div className="grid grid-cols-2 md:grid-cols-5 px-5 py-4 hover:bg-[#f8fafc] transition cursor-pointer items-center gap-2 border-b-2 border-[#e8ecf1] last:border-b-0">
+               <div>
+                {filteredInvoices.map((invoice, index) => (
+                  <Link href={`/invoice/${invoice.id}`} key={invoice.id}>
+                    <div
+                      className="grid grid-cols-2 md:grid-cols-5 px-5 py-4 hover:bg-[#f8fafc] transition cursor-pointer items-center gap-2"
+                      style={{
+                        borderBottom: index < filteredInvoices.length - 1
+                          ? '2px solid #d1d5db'
+                          : 'none'
+                      }}
+      >
 
                         {/* Invoice # */}
                         <span className="text-[#3b6cb4] text-sm font-bold">
